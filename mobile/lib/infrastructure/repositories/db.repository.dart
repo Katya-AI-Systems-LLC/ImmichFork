@@ -21,9 +21,11 @@ import 'package:immich_mobile/infrastructure/entities/remote_album_user.entity.d
 import 'package:immich_mobile/infrastructure/entities/remote_asset.entity.dart';
 import 'package:immich_mobile/infrastructure/entities/stack.entity.dart';
 import 'package:immich_mobile/infrastructure/entities/store.entity.dart';
+import 'package:immich_mobile/infrastructure/entities/upload_task.entity.dart';
 import 'package:immich_mobile/infrastructure/entities/user.entity.dart';
 import 'package:immich_mobile/infrastructure/entities/user_metadata.entity.dart';
 import 'package:immich_mobile/infrastructure/repositories/db.repository.steps.dart';
+import 'package:immich_mobile/utils/debug_print.dart';
 import 'package:isar/isar.dart' hide Index;
 
 import 'db.repository.drift.dart';
@@ -64,6 +66,7 @@ class IsarDatabaseRepository implements IDatabaseRepository {
     AssetFaceEntity,
     StoreEntity,
     TrashedLocalAssetEntity,
+    UploadTaskEntity,
   ],
   include: {'package:immich_mobile/infrastructure/entities/merged_asset.drift'},
 )
@@ -95,7 +98,7 @@ class Drift extends $Drift implements IDatabaseRepository {
   }
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -108,22 +111,26 @@ class Drift extends $Drift implements IDatabaseRepository {
         to: to,
         steps: migrationSteps(
           from1To2: (m, v2) async {
+            dPrint(() => 'Migrating database to v2');
             for (final entity in v2.entities) {
               await m.drop(entity);
               await m.create(entity);
             }
           },
           from2To3: (m, v3) async {
+            dPrint(() => 'Migrating database to v3');
             // Removed foreign key constraint on stack.primaryAssetId
             await m.alterTable(TableMigration(v3.stackEntity));
           },
           from3To4: (m, v4) async {
+            dPrint(() => 'Migrating database to v4');
             // Thumbnail path column got removed from person_entity
             await m.alterTable(TableMigration(v4.personEntity));
             // asset_face_entity is added
             await m.create(v4.assetFaceEntity);
           },
           from4To5: (m, v5) async {
+            dPrint(() => 'Migrating database to v5');
             await m.alterTable(
               TableMigration(
                 v5.userEntity,
@@ -133,6 +140,7 @@ class Drift extends $Drift implements IDatabaseRepository {
             );
           },
           from5To6: (m, v6) async {
+            dPrint(() => 'Migrating database to v6');
             // Drops the (checksum, ownerId) and adds it back as (ownerId, checksum)
             await customStatement('DROP INDEX IF EXISTS UQ_remote_asset_owner_checksum');
             await m.drop(v6.idxRemoteAssetOwnerChecksum);
@@ -145,23 +153,29 @@ class Drift extends $Drift implements IDatabaseRepository {
             await m.create(v6.uQRemoteAssetsOwnerLibraryChecksum);
           },
           from6To7: (m, v7) async {
+            dPrint(() => 'Migrating database to v7');
             await m.createIndex(v7.idxLatLng);
           },
           from7To8: (m, v8) async {
+            dPrint(() => 'Migrating database to v8');
             await m.create(v8.storeEntity);
           },
           from8To9: (m, v9) async {
+            dPrint(() => 'Migrating database to v9');
             await m.addColumn(v9.localAlbumEntity, v9.localAlbumEntity.linkedRemoteAlbumId);
           },
           from9To10: (m, v10) async {
+            dPrint(() => 'Migrating database to v10');
             await m.createTable(v10.authUserEntity);
             await m.addColumn(v10.userEntity, v10.userEntity.avatarColor);
             await m.alterTable(TableMigration(v10.userEntity));
           },
           from10To11: (m, v11) async {
+            dPrint(() => 'Migrating database to v11');
             await m.addColumn(v11.localAlbumAssetEntity, v11.localAlbumAssetEntity.marker_);
           },
           from11To12: (m, v12) async {
+            dPrint(() => 'Migrating database to v12');
             final localToUTCMapping = {
               v12.localAssetEntity: [v12.localAssetEntity.createdAt, v12.localAssetEntity.updatedAt],
               v12.localAlbumEntity: [v12.localAlbumEntity.updatedAt],
@@ -181,9 +195,16 @@ class Drift extends $Drift implements IDatabaseRepository {
             }
           },
           from12To13: (m, v13) async {
+            dPrint(() => 'Migrating database to v13');
             await m.create(v13.trashedLocalAssetEntity);
             await m.createIndex(v13.idxTrashedLocalAssetChecksum);
             await m.createIndex(v13.idxTrashedLocalAssetAlbum);
+          },
+          from13To14: (m, v14) async {
+            dPrint(() => 'Migrating database to v14');
+            await m.createTable(v14.uploadTaskEntity);
+            await m.createIndex(v14.idxUploadTasksLocalId);
+            await m.createIndex(v14.idxUploadTasksAssetData);
           },
         ),
       );

@@ -39,9 +39,11 @@ import 'package:immich_mobile/infrastructure/entities/store.entity.drift.dart'
     as i18;
 import 'package:immich_mobile/infrastructure/entities/trashed_local_asset.entity.drift.dart'
     as i19;
-import 'package:immich_mobile/infrastructure/entities/merged_asset.drift.dart'
+import 'package:immich_mobile/infrastructure/entities/upload_task.entity.drift.dart'
     as i20;
-import 'package:drift/internal/modular.dart' as i21;
+import 'package:immich_mobile/infrastructure/entities/merged_asset.drift.dart'
+    as i21;
+import 'package:drift/internal/modular.dart' as i22;
 
 abstract class $Drift extends i0.GeneratedDatabase {
   $Drift(i0.QueryExecutor e) : super(e);
@@ -81,9 +83,11 @@ abstract class $Drift extends i0.GeneratedDatabase {
   late final i18.$StoreEntityTable storeEntity = i18.$StoreEntityTable(this);
   late final i19.$TrashedLocalAssetEntityTable trashedLocalAssetEntity = i19
       .$TrashedLocalAssetEntityTable(this);
-  i20.MergedAssetDrift get mergedAssetDrift => i21.ReadDatabaseContainer(
+  late final i20.$UploadTaskEntityTable uploadTaskEntity = i20
+      .$UploadTaskEntityTable(this);
+  i21.MergedAssetDrift get mergedAssetDrift => i22.ReadDatabaseContainer(
     this,
-  ).accessor<i20.MergedAssetDrift>(i20.MergedAssetDrift.new);
+  ).accessor<i21.MergedAssetDrift>(i21.MergedAssetDrift.new);
   @override
   Iterable<i0.TableInfo<i0.Table, Object?>> get allTables =>
       allSchemaEntities.whereType<i0.TableInfo<i0.Table, Object?>>();
@@ -113,9 +117,12 @@ abstract class $Drift extends i0.GeneratedDatabase {
     assetFaceEntity,
     storeEntity,
     trashedLocalAssetEntity,
+    uploadTaskEntity,
     i11.idxLatLng,
     i19.idxTrashedLocalAssetChecksum,
     i19.idxTrashedLocalAssetAlbum,
+    i20.idxUploadTasksLocalId,
+    i20.idxUploadTasksAssetData,
   ];
   @override
   i0.StreamQueryUpdateRules
@@ -348,4 +355,6 @@ class $DriftManager {
         _db,
         _db.trashedLocalAssetEntity,
       );
+  i20.$$UploadTaskEntityTableTableManager get uploadTaskEntity =>
+      i20.$$UploadTaskEntityTableTableManager(_db, _db.uploadTaskEntity);
 }
