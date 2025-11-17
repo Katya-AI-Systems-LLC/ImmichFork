@@ -24,6 +24,14 @@ class DriftMemoryPage extends HookConsumerWidget {
 
   const DriftMemoryPage({required this.memories, required this.memoryIndex, super.key});
 
+  static void setCurrentAsset(WidgetRef ref, BaseAsset asset) {
+    ref.read(currentAssetNotifier.notifier).setAsset(asset);
+
+    if (asset.isVideo) {
+      ref.read(videoPlaybackValueProvider.notifier).reset();
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final currentMemory = useState(memories[memoryIndex]);
@@ -202,6 +210,11 @@ class DriftMemoryPage extends HookConsumerWidget {
               if (pageNumber < memories.length) {
                 currentMemoryIndex.value = pageNumber;
                 currentMemory.value = memories[pageNumber];
+
+                WidgetsBinding.instance.addPostFrameCallback((_) {
+                  final firstAsset = memories[pageNumber].assets.first;
+                  DriftMemoryPage.setCurrentAsset(ref, firstAsset);
+                });
               }
 
               currentAssetPage.value = 0;
